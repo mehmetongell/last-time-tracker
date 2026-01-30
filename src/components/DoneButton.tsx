@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isToday } from 'date-fns';
 
 interface DoneButtonProps {
   onDone: () => void;
+  lastDone: Date | null;
 }
 
-export function DoneButton({ onDone }: DoneButtonProps) {
+export function DoneButton({ onDone, lastDone }: DoneButtonProps) {
   const [isAnimating, setIsAnimating] = useState(false);
   const [showCheck, setShowCheck] = useState(false);
+  
+  // Check if already done today
+  const isDoneToday = lastDone ? isToday(lastDone) : false;
 
   const handleClick = () => {
-    if (isAnimating) return;
+    if (isAnimating || isDoneToday) return;
     
     setIsAnimating(true);
     setShowCheck(true);
@@ -34,13 +39,13 @@ export function DoneButton({ onDone }: DoneButtonProps) {
   return (
     <button
       onClick={handleClick}
-      disabled={isAnimating}
+      disabled={isAnimating || isDoneToday}
       className={cn(
         'relative w-full py-5 rounded-2xl font-bold text-xl',
-        'bg-accent text-accent-foreground',
         'shadow-lg transition-all duration-200',
-        'hover:shadow-xl hover:brightness-105',
-        'active:scale-95',
+        isDoneToday 
+          ? 'bg-status-fresh/20 text-status-fresh cursor-not-allowed'
+          : 'bg-accent text-accent-foreground hover:shadow-xl hover:brightness-105 active:scale-95',
         'disabled:cursor-not-allowed',
         isAnimating && 'animate-pulse-success'
       )}
@@ -50,7 +55,7 @@ export function DoneButton({ onDone }: DoneButtonProps) {
         showCheck ? 'opacity-0' : 'opacity-100'
       )}>
         <Check className="w-6 h-6" />
-        YAPILDI
+        {isDoneToday ? 'BUGÜN YAPILDI ✓' : 'YAPILDI'}
       </span>
 
       {showCheck && (

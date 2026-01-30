@@ -15,16 +15,14 @@ interface AddActivitySheetProps {
 
 const EMOJI_OPTIONS = ['🌿', '💧', '🚗', '🦷', '💊', '💇', '🏠', '🛏️', '🧊', '❄️', '🐕', '🐈', '✨', '🎯', '📱', '💪', '🧹', '🌸', '☕', '📌'];
 
-const REMINDER_OPTIONS = [
+const REMINDER_PRESETS = [
   { value: null, label: 'Yok' },
   { value: 1, label: '1 gün' },
   { value: 7, label: '1 hafta' },
-  { value: 14, label: '2 hafta' },
   { value: 30, label: '1 ay' },
-  { value: 90, label: '3 ay' },
-  { value: 180, label: '6 ay' },
-  { value: 365, label: '1 yıl' },
 ];
+
+type CustomReminderUnit = 'days' | 'weeks' | 'months';
 
 export function AddActivitySheet({ open, onOpenChange, onAdd }: AddActivitySheetProps) {
   const [step, setStep] = useState<'templates' | 'custom'>('templates');
@@ -32,6 +30,9 @@ export function AddActivitySheet({ open, onOpenChange, onAdd }: AddActivitySheet
   const [emoji, setEmoji] = useState('📌');
   const [category, setCategory] = useState('other');
   const [reminderDays, setReminderDays] = useState<number | null>(null);
+  const [isCustomReminder, setIsCustomReminder] = useState(false);
+  const [customValue, setCustomValue] = useState('');
+  const [customUnit, setCustomUnit] = useState<CustomReminderUnit>('days');
 
   const resetForm = () => {
     setStep('templates');
@@ -39,11 +40,37 @@ export function AddActivitySheet({ open, onOpenChange, onAdd }: AddActivitySheet
     setEmoji('📌');
     setCategory('other');
     setReminderDays(null);
+    setIsCustomReminder(false);
+    setCustomValue('');
+    setCustomUnit('days');
+  };
+
+  const calculateCustomDays = () => {
+    const value = parseInt(customValue);
+    if (isNaN(value) || value <= 0) return null;
+    
+    switch (customUnit) {
+      case 'days': return value;
+      case 'weeks': return value * 7;
+      case 'months': return value * 30;
+      default: return value;
+    }
+  };
+
+  const handlePresetSelect = (value: number | null) => {
+    setIsCustomReminder(false);
+    setReminderDays(value);
+  };
+
+  const handleCustomToggle = () => {
+    setIsCustomReminder(true);
+    setReminderDays(null);
   };
 
   const handleAdd = () => {
     if (!name.trim()) return;
-    onAdd({ name: name.trim(), emoji, category, reminderDays });
+    const finalReminderDays = isCustomReminder ? calculateCustomDays() : reminderDays;
+    onAdd({ name: name.trim(), emoji, category, reminderDays: finalReminderDays });
     resetForm();
     onOpenChange(false);
   };
@@ -167,16 +194,18 @@ export function AddActivitySheet({ open, onOpenChange, onAdd }: AddActivitySheet
             </div>
 
             {/* Reminder */}
-            <div className="space-y-2">
+            <div className="space-y-3">
               <Label>Hatırlatma</Label>
+              
+              {/* Preset options */}
               <div className="flex flex-wrap gap-2">
-                {REMINDER_OPTIONS.map((opt) => (
+                {REMINDER_PRESETS.map((opt) => (
                   <button
                     key={opt.label}
-                    onClick={() => setReminderDays(opt.value)}
+                    onClick={() => handlePresetSelect(opt.value)}
                     className={cn(
                       'px-3 py-2 rounded-full text-sm font-medium transition-all',
-                      reminderDays === opt.value
+                      !isCustomReminder && reminderDays === opt.value
                         ? 'bg-accent text-accent-foreground'
                         : 'bg-muted/50 text-muted-foreground hover:bg-muted'
                     )}
@@ -184,7 +213,53 @@ export function AddActivitySheet({ open, onOpenChange, onAdd }: AddActivitySheet
                     {opt.label}
                   </button>
                 ))}
+                <button
+                  onClick={handleCustomToggle}
+                  className={cn(
+                    'px-3 py-2 rounded-full text-sm font-medium transition-all',
+                    isCustomReminder
+                      ? 'bg-accent text-accent-foreground'
+                      : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                  )}
+                >
+                  Özel
+                </button>
               </div>
+
+              {/* Custom reminder input */}
+              {isCustomReminder && (
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/30">
+                  <Input
+                    type="number"
+                    min="1"
+                    max="365"
+                    value={customValue}
+                    onChange={(e) => setCustomValue(e.target.value)}
+                    placeholder="Sayı"
+                    className="w-20 h-10 text-center"
+                  />
+                  <div className="flex gap-1">
+                    {[
+                      { value: 'days' as CustomReminderUnit, label: 'Gün' },
+                      { value: 'weeks' as CustomReminderUnit, label: 'Hafta' },
+                      { value: 'months' as CustomReminderUnit, label: 'Ay' },
+                    ].map((unit) => (
+                      <button
+                        key={unit.value}
+                        onClick={() => setCustomUnit(unit.value)}
+                        className={cn(
+                          'px-3 py-2 rounded-lg text-sm font-medium transition-all',
+                          customUnit === unit.value
+                            ? 'bg-accent text-accent-foreground'
+                            : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                        )}
+                      >
+                        {unit.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Actions */}

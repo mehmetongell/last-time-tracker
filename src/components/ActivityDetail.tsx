@@ -115,7 +115,7 @@ export function ActivityDetail({ activity, onBack, onDone, onDelete }: ActivityD
 
       {/* Done Button - Fixed at bottom */}
       <div className="fixed bottom-0 left-0 right-0 p-6 pb-10 bg-gradient-to-t from-background via-background to-transparent">
-        <DoneButton onDone={onDone} />
+        <DoneButton onDone={onDone} lastDone={activity.lastDone} />
       </div>
 
       {/* Delete Confirmation */}
