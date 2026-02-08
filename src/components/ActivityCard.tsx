@@ -1,53 +1,102 @@
-import { Activity } from '@/types/activity';
-import { getTimeSince, getActivityStatus } from '@/utils/timeHelpers';
-import { ChevronRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import React from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Activity } from '../types/activity';
+import { getTimeSince, getActivityStatus } from '../utils/timeHelpers';
+import { useTheme } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface ActivityCardProps {
-  activity: Activity;
-  onClick: () => void;
-  index: number;
+    activity: Activity;
+    onPress: () => void;
 }
 
-export function ActivityCard({ activity, onClick, index }: ActivityCardProps) {
-  const status = getActivityStatus(activity);
-  const timeSince = getTimeSince(activity.lastDone);
+export function ActivityCard({ activity, onPress }: ActivityCardProps) {
+    const { colors } = useTheme();
+    const { t } = useLanguage();
+    const status = getActivityStatus(activity);
+    const timeSince = getTimeSince(activity.lastDone, t);
 
-  const statusStyles = {
-    fresh: 'border-l-status-fresh bg-status-fresh-bg/30',
-    approaching: 'border-l-status-approaching bg-status-approaching-bg/30',
-    overdue: 'border-l-status-overdue bg-status-overdue-bg/30',
-    never: 'border-l-muted-foreground/30 bg-muted/30',
-  };
+    const getStatusColor = () => {
+        switch (status) {
+            case 'fresh':
+                return colors.statusFresh;
+            case 'approaching':
+                return colors.statusApproaching;
+            case 'overdue':
+                return colors.statusOverdue;
+            default:
+                return colors.textMuted;
+        }
+    };
 
-  const statusTextStyles = {
-    fresh: 'text-status-fresh',
-    approaching: 'text-status-approaching',
-    overdue: 'text-status-overdue',
-    never: 'text-muted-foreground',
-  };
+    const getStatusBgColor = () => {
+        switch (status) {
+            case 'fresh':
+                return colors.statusFresh + '20';
+            case 'approaching':
+                return colors.statusApproaching + '20';
+            case 'overdue':
+                return colors.statusOverdue + '20';
+            default:
+                return colors.textMuted + '20';
+        }
+    };
 
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'w-full flex items-center gap-4 p-4 rounded-xl border-l-4 transition-all duration-200',
-        'hover:shadow-md hover:scale-[1.01] active:scale-[0.99]',
-        'bg-card animate-fade-in-up opacity-0',
-        statusStyles[status],
-        `stagger-${Math.min(index + 1, 5)}`
-      )}
-    >
-      <span className="text-3xl">{activity.emoji}</span>
-      
-      <div className="flex-1 text-left">
-        <h3 className="font-semibold text-foreground">{activity.name}</h3>
-        <p className={cn('text-sm font-medium', statusTextStyles[status])}>
-          {timeSince}
-        </p>
-      </div>
-
-      <ChevronRight className="w-5 h-5 text-muted-foreground" />
-    </button>
-  );
+    return (
+        <Pressable
+            onPress={onPress}
+            style={({ pressed }) => [
+                styles.container,
+                {
+                    backgroundColor: colors.card,
+                    borderLeftColor: getStatusColor(),
+                    opacity: pressed ? 0.9 : 1,
+                    transform: [{ scale: pressed ? 0.98 : 1 }],
+                },
+            ]}
+        >
+            <Text style={styles.emoji}>{activity.emoji}</Text>
+            <View style={styles.content}>
+                <Text style={[styles.name, { color: colors.text }]}>{activity.name}</Text>
+                <Text style={[styles.time, { color: getStatusColor() }]}>{timeSince}</Text>
+            </View>
+            <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
+        </Pressable>
+    );
 }
+
+const styles = StyleSheet.create({
+    container: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 16,
+        borderRadius: 12,
+        borderLeftWidth: 4,
+        marginBottom: 12,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 2,
+        elevation: 2,
+    },
+    emoji: {
+        fontSize: 32,
+        marginRight: 16,
+    },
+    content: {
+        flex: 1,
+    },
+    name: {
+        fontSize: 16,
+        fontWeight: '600',
+        marginBottom: 4,
+    },
+    time: {
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    chevron: {
+        fontSize: 24,
+        fontWeight: '300',
+    },
+});

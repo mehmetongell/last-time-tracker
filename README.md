@@ -1,73 +1,178 @@
-# Welcome to your Lovable project
+# Last Time Tracker ⏱️
 
-## Project info
+A beautiful React Native mobile application to track when you last did recurring activities. Never forget when you watered your plants, changed your water filter, or had your last dentist appointment!
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
 
-## How can I edit this code?
+## ✨ Features
 
-There are several ways of editing your application.
+- **Activity Tracking** - Track when you last did any recurring activity
+- **Smart Reminders** - Get push notifications before activities are due
+- **Visual Status Indicators** - Green (fresh), yellow (approaching), red (overdue)
+- **Pre-built Templates** - Quick-add common activities like watering plants, car maintenance, etc.
+- **Custom Activities** - Create your own activities with custom names, emojis, and reminder intervals
+- **Activity History** - View the last 50 times you completed each activity
+- **Dark/Light Mode** - Beautiful themes that follow system preferences
+- **Multi-language Support** - Turkish and English
+- **Offline-First** - All data stored locally with AsyncStorage
+- **Data Export** - Export your data as JSON for backup
 
-**Use Lovable**
+## 🛠️ Tech Stack
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- **Framework**: [Expo](https://expo.dev/) SDK 54
+- **Language**: TypeScript
+- **UI**: React Native (no external UI libraries)
+- **Storage**: @react-native-async-storage/async-storage
+- **Notifications**: expo-notifications
+- **Date Handling**: date-fns
+- **Architecture**: React Context + Custom Hooks
 
-Changes made via Lovable will be committed automatically to this repo.
+## 📁 Project Structure
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```
+src/
+├── components/          # Reusable UI components
+│   ├── ActivityCard.tsx
+│   ├── AddActivityModal.tsx
+│   ├── DoneButton.tsx
+│   └── EmptyState.tsx
+├── contexts/            # React Context providers
+│   ├── LanguageContext.tsx
+│   ├── NotificationContext.tsx
+│   └── ThemeContext.tsx
+├── hooks/               # Custom React hooks
+│   └── useActivities.ts
+├── i18n/                # Internationalization
+│   └── translations.ts
+├── screens/             # Main app screens
+│   ├── ActivityDetailScreen.tsx
+│   ├── HomeScreen.tsx
+│   └── SettingsScreen.tsx
+├── types/               # TypeScript type definitions
+│   └── activity.ts
+└── utils/               # Utility functions
+    ├── notificationService.ts
+    └── timeHelpers.ts
 ```
 
-**Edit a file directly in GitHub**
+## 🚀 Getting Started
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Prerequisites
 
-**Use GitHub Codespaces**
+- Node.js 18+
+- npm or yarn
+- Expo CLI (`npm install -g expo-cli`)
+- iOS Simulator or Android Emulator (or Expo Go app on physical device)
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+### Installation
 
-## What technologies are used for this project?
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/yourusername/last-time-tracker.git
+   cd last-time-tracker
+   ```
 
-This project is built with:
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+3. Start the development server:
+   ```bash
+   npm start
+   ```
 
-## How can I deploy this project?
+4. Run on your device:
+   - **iOS Simulator**: Press `i`
+   - **Android Emulator**: Press `a`
+   - **Expo Go**: Scan the QR code with Expo Go app
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+### Building for Production
 
-## Can I connect a custom domain to my Lovable project?
+```bash
+# Build for iOS
+npx expo build:ios
 
-Yes, you can!
+# Build for Android
+npx expo build:android
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+# Or use EAS Build (recommended)
+npx eas build --platform all
+```
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## 📋 Activity Templates
+
+The app includes pre-built templates for common activities:
+
+| Template | Category | Default Reminder |
+|----------|----------|------------------|
+| 🌿 Water Plants | Plants | 7 days |
+| 💧 Replace Water Filter | Home | 30 days |
+| 🚗 Car Maintenance | Car | 90 days |
+| 🦷 Dentist | Health | 180 days |
+| 💇 Haircut | Personal | 30 days |
+| ❄️ AC Filter | Home | 90 days |
+| 💊 Take Vitamins | Health | 1 day |
+| 🐕 Pet Vaccine | Pet | 365 days |
+| 🛏️ Bed Sheets | Home | 14 days |
+| 🧊 Clean Fridge | Home | 30 days |
+
+## 🎨 Customization
+
+### Adding New Languages
+
+1. Open `src/i18n/translations.ts`
+2. Add a new key to the `Language` type
+3. Add translations to the `translations` object
+
+### Modifying Theme Colors
+
+Edit the color values in `src/contexts/ThemeContext.tsx`:
+- `lightColors` for light mode
+- `darkColors` for dark mode
+
+### Adding New Activity Templates
+
+Add new templates in `src/types/activity.ts` under `ACTIVITY_TEMPLATES`:
+
+```typescript
+{
+  nameKey: 'tplYourTemplate',
+  emoji: '🎯',
+  category: 'personal',
+  reminderDays: 7,
+}
+```
+
+## 🔔 Notifications
+
+The app schedules two types of notifications for each activity:
+- **Tomorrow reminder**: 10:00 AM the day before the activity is due
+- **Today reminder**: 9:00 AM on the day the activity is due
+
+> **Note**: Push notifications require a development build. They won't work in Expo Go.
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 👤 Author
+
+**Mehmet Öngel**
+
+- GitHub: [@mehmetongell](https://github.com/mehmetongell)
+
+## 🙏 Acknowledgments
+
+- [Expo](https://expo.dev/) for the amazing development platform
+- [date-fns](https://date-fns.org/) for date manipulation utilities
+- All contributors who help improve this project

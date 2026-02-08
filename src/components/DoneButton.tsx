@@ -1,85 +1,139 @@
-import { useState } from 'react';
-import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { isToday } from 'date-fns';
+import React, { useRef } from 'react';
+import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
+import { useTheme } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
+import { differenceInDays, differenceInHours } from 'date-fns';
 
 interface DoneButtonProps {
-  onDone: () => void;
-  lastDone: Date | null;
+    onDone: () => void;
+    lastDone: string | null;
+    reminderDays: number | null;
 }
 
-export function DoneButton({ onDone, lastDone }: DoneButtonProps) {
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [showCheck, setShowCheck] = useState(false);
-  
-  // Check if already done today
-  const isDoneToday = lastDone ? isToday(lastDone) : false;
+export function DoneButton({ onDone, lastDone, reminderDays }: DoneButtonProps) {
+    const { colors } = useTheme();
+    const { t, language } = useLanguage();
+    const scaleAnim = useRef(new Animated.Value(1)).current;
 
-  const handleClick = () => {
-    if (isAnimating || isDoneToday) return;
-    
-    setIsAnimating(true);
-    setShowCheck(true);
-    
-    // Haptic feedback simulation
-    if (navigator.vibrate) {
-      navigator.vibrate(50);
-    }
+    const isDisabled = (() => {
+        if (!lastDone || !reminderDays) return false;
 
-    setTimeout(() => {
-      onDone();
-    }, 300);
+        const lastDoneDate = new Date(lastDone);
+        const now = new Date();
+        const daysSinceLastDone = differenceInDays(now, lastDoneDate);
 
-    setTimeout(() => {
-      setIsAnimating(false);
-      setShowCheck(false);
-    }, 800);
-  };
+        return daysSinceLastDone < reminderDays;
+    })();
 
-  return (
-    <button
-      onClick={handleClick}
-      disabled={isAnimating || isDoneToday}
-      className={cn(
-        'relative w-full py-5 rounded-2xl font-bold text-xl',
-        'shadow-lg transition-all duration-200',
-        isDoneToday 
-          ? 'bg-status-fresh/20 text-status-fresh cursor-not-allowed'
-          : 'bg-accent text-accent-foreground hover:shadow-xl hover:brightness-105 active:scale-95',
-        'disabled:cursor-not-allowed',
-        isAnimating && 'animate-pulse-success'
-      )}
-    >
-      <span className={cn(
-        'flex items-center justify-center gap-2 transition-opacity duration-200',
-        showCheck ? 'opacity-0' : 'opacity-100'
-      )}>
-        <Check className="w-6 h-6" />
-        {isDoneToday ? 'BUGÜN YAPILDI ✓' : 'YAPILDI'}
-      </span>
+    const getRemainingTime = () => {
+        if (!lastDone || !reminderDays) return null;
 
-      {showCheck && (
-        <span className="absolute inset-0 flex items-center justify-center">
-          <svg
-            className="w-10 h-10"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path
-              d="M5 12l5 5L20 7"
-              className="animate-[checkmark_0.4s_ease-out_forwards]"
-              style={{
-                strokeDasharray: 50,
-                strokeDashoffset: 50,
-              }}
-            />
-          </svg>
-        </span>
-      )}
-    </button>
-  );
+        const lastDoneDate = new Date(lastDone);
+        const now = new Date();
+        const daysSinceLastDone = differenceInDays(now, lastDoneDate);
+        const remainingDays = reminderDays - daysSinceLastDone;
+
+        if (remainingDays <= 0) return null;
+
+        if (remainingDays === 1) {
+            const hoursSince = differenceInHours(now, lastDoneDate);
+            const remainingHours = (reminderDays * 24) - hoursSince;
+            if (remainingHours > 0 && remainingHours < 24) {
+                return language === 'tr'
+                    ? `${remainingHours} saat sonra tekrar yapabilirsiniz`
+                    : `Available again in ${remainingHours} hours`;
+            }
+        }
+
+        return language === 'tr'
+            ? `${remainingDays} gün sonra tekrar yapabilirsiniz`
+            : `Available again in ${remainingDays} days`;
+    };
+
+    const handlePress = () => {
+        if (isDisabled) return;
+
+        Animated.sequence([
+            Animated.timing(scaleAnim, {
+                toValue: 0.9,
+                duration: 100,
+                useNativeDriver: true,
+            }),
+            Animated.timing(scaleAnim, {
+                toValue: 1.1,
+                duration: 150,
+                useNativeDriver: true,
+            }),
+            Animated.timing(scaleAnim, {
+                toValue: 1,
+                duration: 100,
+                useNativeDriver: true,
+            }),
+        ]).start();
+
+        onDone();
+    };
+
+    const remainingTime = getRemainingTime();
+
+    return (
+        <View>
+            <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+                <Pressable
+                    onPress={handlePress}
+                    disabled={isDisabled}
+                    style={({ pressed }) => [
+                        styles.button,
+                        {
+                            backgroundColor: isDisabled
+                                ? colors.textMuted
+                                : colors.accent,
+                            opacity: isDisabled ? 0.5 : (pressed ? 0.9 : 1),
+                        },
+                    ]}
+                >
+                    <Text style={[styles.checkmark, { opacity: isDisabled ? 0.7 : 1 }]}>
+                        {isDisabled ? '⏳' : '✓'}
+                    </Text>
+                    <Text style={[styles.text, { color: colors.accentText, opacity: isDisabled ? 0.7 : 1 }]}>
+                        {isDisabled ? (language === 'tr' ? 'Yakında' : 'Soon') : t.done}
+                    </Text>
+                </Pressable>
+            </Animated.View>
+            {isDisabled && remainingTime && (
+                <Text style={[styles.remainingText, { color: colors.textMuted }]}>
+                    {remainingTime}
+                </Text>
+            )}
+        </View>
+    );
 }
+
+const styles = StyleSheet.create({
+    button: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 18,
+        borderRadius: 16,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+        elevation: 4,
+    },
+    checkmark: {
+        fontSize: 24,
+        marginRight: 8,
+        color: 'white',
+    },
+    text: {
+        fontSize: 18,
+        fontWeight: '700',
+    },
+    remainingText: {
+        textAlign: 'center',
+        marginTop: 12,
+        fontSize: 14,
+    },
+});

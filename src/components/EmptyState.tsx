@@ -1,25 +1,70 @@
-import { Clock } from 'lucide-react';
+import React from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { useTheme } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface EmptyStateProps {
-  onAddFirst: () => void;
+    onAddFirst: () => void;
 }
 
 export function EmptyState({ onAddFirst }: EmptyStateProps) {
-  return (
-    <div className="flex-1 flex flex-col items-center justify-center px-8 py-16 text-center animate-fade-in-up">
-      <div className="w-20 h-20 rounded-full bg-accent/10 flex items-center justify-center mb-6">
-        <Clock className="w-10 h-10 text-accent" />
-      </div>
-      <h2 className="text-xl font-semibold mb-2">Henüz aktivite yok</h2>
-      <p className="text-muted-foreground mb-8 max-w-xs">
-        "En son ne zaman yaptım?" diye merak ettiğin şeyleri ekle ve takip et.
-      </p>
-      <button
-        onClick={onAddFirst}
-        className="px-6 py-3 rounded-xl bg-accent text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-shadow"
-      >
-        İlk Aktiviteyi Ekle
-      </button>
-    </div>
-  );
+    const { colors } = useTheme();
+    const { t } = useLanguage();
+
+    return (
+        <View style={styles.container}>
+            <Text style={styles.emoji}>⏱️</Text>
+            <Text style={[styles.title, { color: colors.text }]}>{t.noActivitiesYet}</Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+                {t.whenDidYouDoIt}
+            </Text>
+            <Pressable
+                onPress={onAddFirst}
+                style={({ pressed }) => [
+                    styles.button,
+                    {
+                        backgroundColor: colors.accent,
+                        opacity: pressed ? 0.9 : 1,
+                    },
+                ]}
+            >
+                <Text style={[styles.buttonText, { color: colors.accentText }]}>
+                    + {t.addFirstActivity}
+                </Text>
+            </Pressable>
+        </View>
+    );
 }
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 32,
+    },
+    emoji: {
+        fontSize: 64,
+        marginBottom: 24,
+    },
+    title: {
+        fontSize: 24,
+        fontWeight: '700',
+        marginBottom: 8,
+        textAlign: 'center',
+    },
+    subtitle: {
+        fontSize: 16,
+        textAlign: 'center',
+        marginBottom: 32,
+    },
+    button: {
+        paddingHorizontal: 24,
+        paddingVertical: 14,
+        borderRadius: 12,
+    },
+    buttonText: {
+        fontSize: 16,
+        fontWeight: '600',
+    },
+});

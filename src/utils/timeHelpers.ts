@@ -1,57 +1,72 @@
-import { Activity, ActivityStatus } from '@/types/activity';
-import { differenceInDays, differenceInHours, differenceInMinutes, differenceInMonths, differenceInWeeks, differenceInYears } from 'date-fns';
+import { Activity, ActivityStatus } from '../types/activity';
+import { Translations } from '../i18n/translations';
+import {
+  differenceInDays,
+  differenceInHours,
+  differenceInMinutes,
+  differenceInMonths,
+  differenceInWeeks,
+  differenceInYears,
+} from 'date-fns';
 
-export function getTimeSince(date: Date | null): string {
-  if (!date) return 'Henüz yapılmadı';
+export function getTimeSince(date: string | null, t: Translations): string {
+  if (!date) return t.neverDone;
 
+  const dateObj = new Date(date);
   const now = new Date();
-  const minutes = differenceInMinutes(now, date);
-  const hours = differenceInHours(now, date);
-  const days = differenceInDays(now, date);
-  const weeks = differenceInWeeks(now, date);
-  const months = differenceInMonths(now, date);
-  const years = differenceInYears(now, date);
+  const minutes = differenceInMinutes(now, dateObj);
+  const hours = differenceInHours(now, dateObj);
+  const days = differenceInDays(now, dateObj);
+  const weeks = differenceInWeeks(now, dateObj);
+  const months = differenceInMonths(now, dateObj);
+  const years = differenceInYears(now, dateObj);
 
-  if (minutes < 1) return 'Az önce';
-  if (minutes < 60) return `${minutes} dakika önce`;
-  if (hours < 24) return `${hours} saat önce`;
-  if (days === 1) return 'Dün';
-  if (days < 7) return `${days} gün önce`;
-  if (weeks === 1) return '1 hafta önce';
-  if (weeks < 4) return `${weeks} hafta önce`;
-  if (months === 1) return '1 ay önce';
-  if (months < 12) return `${months} ay önce`;
-  if (years === 1) return '1 yıl önce';
-  return `${years} yıl önce`;
+  if (minutes < 1) return t.justNow;
+  if (minutes < 60) return `${minutes} ${t.minutesAgo}`;
+  if (hours < 24) return `${hours} ${t.hoursAgo}`;
+  if (days === 1) return t.yesterday;
+  if (days < 7) return `${days} ${t.daysAgo}`;
+  if (weeks === 1) return t.weekAgo;
+  if (weeks < 4) return `${weeks} ${t.weeksAgo}`;
+  if (months === 1) return t.monthAgo;
+  if (months < 12) return `${months} ${t.monthsAgo}`;
+  if (years === 1) return t.yearAgo;
+  return `${years} ${t.yearsAgo}`;
 }
 
-export function getDaysSince(date: Date | null): number | null {
+export function getDaysSince(date: string | null): number | null {
   if (!date) return null;
-  return differenceInDays(new Date(), date);
+  return differenceInDays(new Date(), new Date(date));
 }
 
 export function getActivityStatus(activity: Activity): ActivityStatus {
   if (!activity.lastDone) return 'never';
-  
+
   const daysSince = getDaysSince(activity.lastDone);
   if (daysSince === null) return 'never';
-  
-  // If no reminder set, use a default threshold
+
   const threshold = activity.reminderDays || 30;
-  
+
   if (daysSince <= threshold * 0.5) return 'fresh';
   if (daysSince <= threshold) return 'approaching';
   return 'overdue';
 }
 
-export function formatReminderDays(days: number | null): string {
-  if (!days) return 'Hatırlatma yok';
-  if (days === 1) return 'Her gün';
-  if (days === 7) return 'Her hafta';
-  if (days === 14) return 'Her 2 hafta';
-  if (days === 30) return 'Her ay';
-  if (days === 90) return 'Her 3 ay';
-  if (days === 180) return 'Her 6 ay';
-  if (days === 365) return 'Her yıl';
-  return `Her ${days} gün`;
+export function formatReminderDays(days: number | null, t: Translations): string {
+  if (!days) return t.noReminder;
+  if (days === 1) return t.everyDay;
+  if (days === 7) return t.everyWeek;
+  if (days === 14) return t.every2Weeks;
+  if (days === 30) return t.everyMonth;
+  if (days === 90) return t.every3Months;
+  if (days === 180) return t.every6Months;
+  if (days === 365) return t.everyYear;
+  return t.everyNDays.replace('{n}', String(days));
+}
+
+export function getDaysSinceText(date: string | null, t: Translations): string {
+  const days = getDaysSince(date);
+  if (days === null) return '';
+  if (days === 0) return t.doneToday;
+  return `${days} ${t.daysHavePassed}`;
 }
